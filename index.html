@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PORTFOLIO | VASINEE PHRAHUED</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --primary-teal: #0f766e; /* Deep Teal */
+            --accent-gold: #c4b5a5; /* Champagne Gold */
+            --bg-cream: #fdfcfb;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.5);
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-cream);
+            background-image: 
+                radial-gradient(at 10% 10%, rgba(15, 118, 110, 0.05) 0%, transparent 40%),
+                radial-gradient(at 90% 90%, rgba(196, 181, 165, 0.1) 0%, transparent 40%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, h4, .font-heading { font-family: 'Montserrat', sans-serif; }
+
+        /* Landscape Page Container with Glassmorphism */
+        .page-container {
+            width: 297mm; height: 210mm;
+            margin: 3vh auto;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            border-radius: 24px;
+            display: none; overflow: hidden; position: relative;
+        }
+        .page-container.active { display: flex; animation: slideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(40px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+        /* Edit Mode Styling */
+        .edit-mode [contenteditable="true"] {
+            border-bottom: 2px dashed var(--accent-gold);
+            background: rgba(196, 181, 165, 0.1);
+            padding: 2px 4px; border-radius: 4px; transition: all 0.3s;
+        }
+        .edit-mode [contenteditable="true"]:focus { outline: none; background: rgba(15, 118, 110, 0.05); border-color: var(--primary-teal); }
+        .admin-ui { display: none; }
+        .edit-mode .admin-ui { display: flex; }
+
+        /* Image Uploader Styling */
+        .img-upload-box {
+            position: relative; overflow: hidden; border-radius: 16px;
+            background: #f1f5f9; display: flex; align-items: center; justify-content: center;
+            transition: all 0.3s; border: 2px solid transparent;
+        }
+        .edit-mode .img-upload-box { border-color: var(--accent-gold); border-style: dashed; cursor: pointer; }
+        .edit-mode .img-upload-box:hover { background: rgba(196, 181, 165, 0.1); }
+        .img-upload-overlay {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.4); color: white;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; transition: 0.3s; pointer-events: none;
+        }
+        .edit-mode .img-upload-box:hover .img-upload-overlay { opacity: 1; }
+
+        /* Toast Notification */
+        #toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: rgba(15, 118, 110, 0.95); color: white; padding: 12px 24px; rounded-full;
+            box-shadow: 0 10px 30px -10px rgba(15, 118, 110, 0.5); backdrop-filter: blur(10px);
+            display: flex; align-items: center; gap: 10px; font-weight: 500; opacity: 0; transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); z-index: 100;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        /* Print styles */
+        @media print { .no-print { display: none !important; } .page-container { margin: 0; box-shadow: none; border: none; page-break-after: always; display: flex !important; } body { background: none; } }
+    </style>
+</head>
+<body class="pb-20">
+
+    <div class="fixed top-0 left-0 w-full h-1.5 bg-gray-200 z-50 no-print">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-teal-600 to-teal-400 transition-all duration-500" style="width: 10%"></div>
+    </div>
+
+    <nav class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-white/80 backdrop-blur-xl p-3 rounded-full shadow-2xl border border-white/40 flex items-center gap-4 z-40 no-print transition-all hover:shadow-teal-900/10">
+        <button onclick="navPage(-1)" class="w-12 h-12 flex items-center justify-center rounded-full bg-gray-100 text-gray-600 hover:bg-teal-50 hover:text-teal-700 transition"><i class="ph-bold ph-arrow-left text-xl"></i></button>
+        <span id="pageIndicator" class="font-heading font-bold text-teal-900 w-24 text-center">PAGE 01</span>
+        <button onclick="navPage(1)" class="w-12 h-12 flex items-center justify-center rounded-full bg-gray-100 text-gray-600 hover:bg-teal-50 hover:text-teal-700 transition"><i class="ph-bold ph-arrow-right text-xl"></i></button>
+        <div class="w-px h-8 bg-gray-300 mx-2"></div>
+        <button id="unlockBtn" onclick="toggleEdit()" class="px-6 py-3 bg-teal-700 text-white rounded-full font-bold text-sm flex items-center gap-2 hover:bg-teal-800 transition shadow-lg shadow-teal-700/20">
+            <i class="ph-bold ph-lock-key"></i> UNLOCK (2553)
+        </button>
+        <button onclick="saveToLocal()" class="admin-ui px-6 py-3 bg-gradient-to-r from-amber-400 to-orange-400 text-white rounded-full font-bold text-sm items-center gap-2 hover:shadow-lg transition">
+            <i class="ph-bold ph-floppy-disk"></i> SAVE
+        </button>
+    </nav>
+
+    <div id="portfolio-root">
+        <div class="page-container active" id="p1">
+            <svg class="absolute top-0 right-0 h-full w-1/2 opacity-20 pointer-events-none text-teal-600" viewBox="0 0 400 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M311.5 148.5C311.5 148.5 184.5 211.5 271.5 366.5C358.5 521.5 122.5 548.5 122.5 548.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="311.5" cy="148.5" r="8.5" fill="currentColor"/><circle cx="122.5" cy="548.5" r="8.5" fill="currentColor"/>
+                <path d="M50 50 L 100 100 M 80 40 L 120 80" stroke="#c4b5a5" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+            </svg>
+            <div class="w-full h-full flex flex-col justify-center pl-32 relative z-10">
+                <div class="inline-flex items-center gap-3 mb-6">
+                    <div class="h-px w-12 bg-teal-600"></div>
+                    <span class="text-teal-700 font-heading font-bold tracking-[0.3em] uppercase text-sm">Admissions 2026</span>
+                </div>
+                <h1 class="text-8xl font-black text-slate-800 leading-none mb-6 tracking-tight">
+                    VASINEE<br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 to-teal-400">PHRAHUED</span>
+                </h1>
+                <h2 class="text-2xl text-slate-500 font-light mb-16">วาสิณี พระฮึด</h2>
+                <div class="flex gap-12">
+                    <div>
+                        <p class="text-slate-400 text-xs font-bold tracking-widest uppercase mb-2">Target Faculty</p>
+                        <p class="text-2xl font-heading font-bold text-slate-800">Dentistry, CMU</p>
+                    </div>
+                    <div>
+                        <p class="text-slate-400 text-xs font-bold tracking-widest uppercase mb-2">Current School</p>
+                        <p class="text-2xl font-heading font-bold text-slate-800">Narinukul School</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-container" id="p2">
+            <div class="w-1/3 bg-teal-50/50 p-12 flex flex-col justify-center border-r border-white/60 relative">
+                <div class="img-upload-box w-full aspect-[3/4] shadow-2xl shadow-teal-900/10 mb-8">
+                    <img id="img-p2" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=1000&auto=format&fit=crop" class="w-full h-full object-cover">
+                    <div class="img-upload-overlay"><i class="ph-bold ph-camera text-3xl mb-2"></i><span>Change Photo</span></div>
+                    <input type="file" class="admin-ui absolute inset-0 opacity-0 cursor-pointer z-10" onchange="handleImageUpload(this, 'img-p2')">
+                </div>
+            </div>
+            <div class="w-2/3 p-20 flex flex-col justify-center">
+                <h2 class="text-5xl font-heading font-black text-slate-800 mb-12 flex items-center gap-4">
+                    <i class="ph-duotone ph-user-circle text-teal-500"></i> PROFILE
+                </h2>
+                <div class="grid grid-cols-2 gap-x-12 gap-y-8 text-lg">
+                    <div><p class="text-sm text-teal-600 font-bold uppercase mb-1">Full Name</p><p class="font-medium text-slate-800" contenteditable="false">Miss Wasinee Phrahued (Peemai)</p></div>
+                    <div><p class="text-sm text-teal-600 font-bold uppercase mb-1">Date of Birth</p><p class="font-medium text-slate-800" contenteditable="false">January 7, 2010 (Age 16)</p></div>
+                    <div class="col-span-2"><p class="text-sm text-teal-600 font-bold uppercase mb-1">Contact Info</p><p class="font-medium text-slate-800" contenteditable="false">Tel: 08x-xxx-xxxx | Email: vasinee.p@mail.com</p></div>
+                    <div class="col-span-2 p-6 bg-white/60 rounded-2xl border border-white/80 shadow-sm">
+                        <p class="text-sm text-teal-600 font-bold uppercase mb-2 flex items-center gap-2"><i class="ph-fill ph-quotes text-accent-gold"></i> Personal Motto</p>
+                        <p class="text-2xl font-heading font-bold italic text-slate-700 leading-relaxed" contenteditable="false">"Crafting smiles with precision, driven by passion for science and art."</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-container" id="p3">
+            <div class="p-20 w-full flex flex-col justify-center">
+                <h2 class="text-5xl font-heading font-black text-slate-800 mb-16 flex items-center gap-4">
+                    <i class="ph-duotone ph-graduation-cap text-teal-500"></i> EDUCATION
+                </h2>
+                <div class="space-y-12 relative pl-12">
+                    <div class="absolute left-4 top-4 bottom-4 w-0.5 bg-gradient-to-b from-teal-500 to-teal-200/0"></div>
+                    
+                    <div class="relative">
+                        <div class="absolute -left-12 w-8 h-8 bg-teal-100 border-4 border-teal-500 rounded-full flex items-center justify-center shadow-lg shadow-teal-500/20"><i class="ph-bold ph-check text-teal-600 text-sm"></i></div>
+                        <p class="text-teal-600 font-bold text-sm tracking-widest uppercase mb-2">2023 - Present</p>
+                        <div class="bg-white/80 p-8 rounded-3xl border border-white/60 shadow-sm flex justify-between items-center hover:shadow-md transition">
+                            <div>
+                                <h3 class="text-3xl font-heading font-bold text-slate-800 mb-2">Senior High School</h3>
+                                <p class="text-lg text-slate-500 font-medium">Narinukul School | Science-Mathematics Program</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-slate-400 font-bold uppercase mb-1">Cumulative GPA</p>
+                                <p class="text-5xl font-heading font-black text-teal-600">3.98</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative opacity-70 hover:opacity-100 transition">
+                         <div class="absolute -left-12 w-8 h-8 bg-teal-50 border-4 border-teal-300 rounded-full"></div>
+                        <p class="text-teal-600 font-bold text-sm tracking-widest uppercase mb-2">2020 - 2022</p>
+                        <div class="bg-white/60 p-6 rounded-3xl border border-white/40 flex justify-between items-center">
+                            <div>
+                                <h3 class="text-2xl font-heading font-bold text-slate-700 mb-1">Junior High School</h3>
+                                <p class="text-base text-slate-500 font-medium">Narinukul School</p>
+                            </div>
+                             <div class="text-right">
+                                <p class="text-xs text-slate-400 font-bold uppercase mb-1">GPAX</p>
+                                <p class="text-3xl font-heading font-bold text-teal-500">3.96</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-container" id="p4">
+            <div class="w-1/2 p-20 flex flex-col justify-center z-10">
+                <h2 class="text-6xl font-heading font-black text-slate-800 mb-10 leading-tight">STATEMENT<br><span class="text-teal-600">OF PURPOSE</span></h2>
+                <div class="text-xl leading-relaxed text-slate-600 space-y-6 font-medium pr-10" contenteditable="false">
+                    <p class="first-letter:text-5xl first-letter:font-black first-letter:text-teal-600 first-letter:mr-2 first-letter:float-left">My journey towards dentistry began with a fascination for intricate handwork and biological sciences. Observing a dentist restore a patient's confidence through a smile transformation was a pivotal moment that solidified my ambition.</p>
+                    <p>I aspire to join Chiang Mai University's Faculty of Dentistry to cultivate the clinical expertise and manual dexterity required to become a compassionate dental professional dedicated to improving community oral health.</p>
+                </div>
+            </div>
+            <div class="w-1/2 h-full absolute right-0 top-0">
+                <div class="img-upload-box w-full h-full rounded-r-2xl rounded-l-none border-l-0">
+                     <img id="img-p4" src="https://images.unsplash.com/photo-1606811841689-23dfddce3e95?q=80&w=1000&auto=format&fit=crop" class="w-full h-full object-cover grayscale mix-blend-multiply opacity-80">
+                    <div class="absolute inset-0 bg-gradient-to-l from-teal-900/50 to-transparent mix-blend-overlay"></div>
+                    <div class="img-upload-overlay"><i class="ph-bold ph-camera text-3xl mb-2"></i><span>Change Inspiration Photo</span></div>
+                    <input type="file" class="admin-ui absolute inset-0 opacity-0 cursor-pointer z-10" onchange="handleImageUpload(this, 'img-p4')">
+                </div>
+            </div>
+        </div>
+
+        <div id="dynamic-pages-root"></div>
+
+    </div>
+
+    <div id="toast" class="rounded-full">
+        <i class="ph-bold ph-check-circle text-2xl"></i>
+        <span>All changes saved successfully!</span>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        let currentPage = 1;
+        const totalPages = 10;
+        const password = "2553";
+        const pageTitles = ["Cover", "Profile", "Education", "SOP", "Academics", "Manual Skills", "Volunteering", "English Skills", "Certificate I", "Certificate II"];
+        
+        // Simulated Data for pages 5-10
+        const simulatedData = [
+            { title: "National Science Competition", role: "Gold Medalist (Biology)", desc: "Achieved top rank in the national biology quiz, demonstrating strong analytical skills relevant to medical studies.", img: "https://images.unsplash.com/photo-1564325724739-bae0bd08762c?q=80&w=1000" },
+            { title: "Miniature Sculpture Project", role: "Creator, 'The Human Hand'", desc: "Sculpted a highly detailed 1:10 scale model of human hand anatomy using polymer clay, showcasing fine motor skills and attention to detail.", img: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?q=80&w=1000" },
+            { title: "Rural Dental Health Camp", role: "Student Volunteer", desc: "Assisted dentists in basic check-ups and educated over 200 children on proper oral hygiene practices in remote Ubon Ratchathani districts.", img: "https://images.unsplash.com/photo-1593113598332-cd288d649433?q=80&w=1000" },
+            { title: "English Proficiency", role: "IELTS Band 7.5", desc: "Demonstrated advanced English communication skills necessary for accessing international medical research and future global collaboration.", img: "https://images.unsplash.com/photo-1543269865-cbf427effbad?q=80&w=1000" },
+            { title: "Academic Excellence Award", role: "Recipient (3 Consecutive Years)", desc: "Recognized by Narinukul School for maintaining a GPA above 3.90 throughout senior high school.", img: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1000" },
+            { title: "CMU Dent Camp Certificate", role: "Participant", desc: "Successfully completed the pre-dentistry workshop at Chiang Mai University, gaining hands-on experience in basic dental procedures.", img: "https://images.unsplash.com/photo-1629909613654-28e377c37b09?q=80&w=1000" }
+        ];
+
+        // --- INITIALIZATION ---
+        function init() {
+            generateDynamicPages();
+            loadFromLocal();
+            updateUI();
+        }
+
+        function generateDynamicPages() {
+            const root = document.getElementById('dynamic-pages-root');
+            for (let i = 5; i <= 10; i++) {
+                const data = simulatedData[i - 5];
+                root.innerHTML += `
+                <div class="page-container" id="p${i}">
+                    <div class="p-20 w-full h-full flex gap-12">
+                        <div class="w-5/12 flex flex-col justify-center">
+                            <h2 class="text-4xl font-heading font-black text-slate-800 mb-8 uppercase flex items-center gap-3">
+                                <i class="ph-duotone ph-star text-teal-500"></i> ${pageTitles[i-1]}
+                            </h2>
+                            <div class="bg-white/80 p-8 rounded-3xl border border-white/60 shadow-sm space-y-6">
+                                <div>
+                                    <p class="text-xs text-teal-600 font-bold uppercase mb-1">Activity / Title</p>
+                                    <h3 class="text-2xl font-heading font-bold text-slate-800 leading-tight" contenteditable="false">${data.title}</h3>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-teal-600 font-bold uppercase mb-1">Role / Achievement</p>
+                                    <p class="text-lg font-medium text-teal-700" contenteditable="false">${data.role}</p>
+                                </div>
+                                <div>
+                                     <p class="text-xs text-teal-600 font-bold uppercase mb-2">Description & Outcome</p>
+                                    <p class="text-slate-600 leading-relaxed" contenteditable="false">${data.desc}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="w-7/12 h-full py-10">
+                            <div class="img-upload-box w-full h-full shadow-2xl shadow-teal-900/5 relative">
+                                <img id="img-p${i}" src="${data.img}" class="w-full h-full object-cover">
+                                <div class="absolute inset-0 border-[12px] border-white/30 pointer-events-none rounded-2xl"></div>
+                                <div class="img-upload-overlay"><i class="ph-bold ph-camera text-4xl mb-2"></i><span>Upload Evidence Photo</span></div>
+                                <input type="file" class="admin-ui absolute inset-0 opacity-0 cursor-pointer z-10" onchange="handleImageUpload(this, 'img-p${i}')">
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+        }
+
+        // --- CORE FUNCTIONS ---
+        function navPage(step) {
+            document.getElementById(`p${currentPage}`).classList.remove('active');
+            currentPage += step;
+            if (currentPage < 1) currentPage = totalPages;
+            if (currentPage > totalPages) currentPage = 1;
+            document.getElementById(`p${currentPage}`).classList.add('active');
+            updateUI();
+        }
+
+        function updateUI() {
+            // Update Page Indicator
+            document.getElementById('pageIndicator').innerText = `PAGE ${String(currentPage).padStart(2, '0')}`;
+            // Update Progress Bar
+            const progress = (currentPage / totalPages) * 100;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+        }
+
+        function toggleEdit() {
+            const inputPass = prompt("Enter Admin Password (2553):");
+            if (inputPass === password) {
+                document.body.classList.add('edit-mode');
+                document.querySelectorAll('[contenteditable]').forEach(el => el.contentEditable = true);
+                const unlockBtn = document.getElementById('unlockBtn');
+                unlockBtn.innerHTML = '<i class="ph-bold ph-lock-open"></i> UNLOCKED Mode';
+                unlockBtn.classList.replace('bg-teal-700', 'bg-amber-500');
+                showToast('<i class="ph-bold ph-pencil"></i> Edit Mode Enabled. You can now change text and images.');
+            } else {
+                showToast('<i class="ph-bold ph-x-circle"></i> Incorrect Password!', true);
+            }
+        }
+
+        function handleImageUpload(input, imgId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById(imgId).src = e.target.result;
+                    showToast('<i class="ph-bold ph-image"></i> Image updated successfully!');
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function saveToLocal() {
+            const data = document.documentElement.innerHTML;
+            try {
+                localStorage.setItem('portfolio_data_v2', data);
+                showToast('<i class="ph-bold ph-check-circle"></i> All changes saved to local storage!');
+                // Optional: Exit edit mode after save
+                // document.body.classList.remove('edit-mode');
+                // document.querySelectorAll('[contenteditable]').forEach(el => el.contentEditable = false);
+                // window.location.reload(); // Reload to reset UI state
+            } catch (e) {
+                showToast('<i class="ph-bold ph-warning"></i> Error saving data. File might be too large.', true);
+            }
+        }
+
+        function loadFromLocal() {
+            const savedData = localStorage.getItem('portfolio_data_v2');
+            if (savedData) {
+                // Parse the saved HTML to extract body content and replace current body
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(savedData, 'text/html');
+                document.body.innerHTML = doc.body.innerHTML;
+                // Re-attach event listeners to new DOM elements (simplified approach for this context)
+                // Note: A robust SPA framework would handle this better, but for a single file, this works.
+                // We need to re-run initialization that attaches events if we fully replace body.
+                // For simplicity here, we assume the static structure and JS functions remain valid.
+                // A cleaner way for simple edits is just reloading the page content, but let's keep it dynamic.
+            }
+        }
+        
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.innerHTML = message;
+            toast.classList.toggle('bg-teal-700', !isError);
+            toast.classList.toggle('bg-red-600', isError);
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Run initialization on load
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
